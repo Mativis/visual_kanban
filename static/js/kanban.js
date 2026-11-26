@@ -450,16 +450,21 @@
     var chaves = selecionados();
     if (!chaves.length) return;
     if (!confirm("Mover " + chaves.length + " pedido(s) para \"" + dest + "\"?")) return;
-    var fila = chaves.slice();
-    function proximo() {
-      var c = fila.shift();
-      if (!c) { render(); return; }
-      mover(c, dest);
-      // mover é síncrono no estado local; segue para o próximo
-      proximo();
-    }
-    proximo();
-    limparSelecao();
+    // encadeia as chamadas: uma por vez, um único recarregamento no final
+    var cadeia = Promise.resolve();
+    chaves.forEach(function (chave) {
+      cadeia = cadeia.then(function () { return mover(chave, dest, { silencioso: true }); });
+    });
+    cadeia.then(function () {
+      limparSelecao();
+      render();
+      VK.toast(chaves.length + " pedido(s) movido(s) para " + dest + ".", "ok", 2400);
+      return carregar(false, true);
+    }).catch(function (e) {
+      render();
+      VK.toast(e && e.message ? e.message : "Falha ao mover em lote.", "error");
+      return carregar(false, true);
+    });
   }
 
   // delegação: atualiza contagem quando checkbox individual muda
@@ -470,6 +475,9 @@
   });
 
   function render() {
+    var board = VK.$("#board");
+    if (!board) return;
+
     // Uma única passada de filtro/ordenação; a lista visível é derivada dela.
     var todos = filtrados(true);
     var ocultar = VK.state.filtros.ocultarEntregues;
@@ -508,7 +516,6 @@
       b.classList.toggle("active", b.getAttribute("data-fc") === VK.state.filtroClassif);
     });
 
-    var board = VK.$("#board");
     board.classList.toggle("oculto-entregue", ocultar);
 
     var colunas = COLUNAS.filter(function (c) { return !(ocultar && c.id === "Entregue"); });
@@ -582,21 +589,24 @@
     if (VK.state.viewMode === "lista") batch.classList.remove("hide");
     else batch.classList.add("hide");
 
-    VK.$("#board-hint").textContent = dica;
+    var hint = VK.$("#board-hint");
+    if (hint) hint.textContent = dica;
   }
 
   /* ---------------- Movimentação ---------------- */
 
-  function mover(chave, novo) {
-    if (!chave || !novo) return;
+  function mover(chave, novo, opcoes) {
+    opcoes = opcoes || {};
+    var silencioso = !!opcoes.silencioso;
+    if (!chave || !novo) return Promise.resolve();
 
     var pedido = null;
     VK.state.pedidos.forEach(function (p) { if (p.chave === chave) pedido = p; });
-    if (!pedido || pedido.status === novo) return;
+    if (!pedido || pedido.status === novo) return Promise.resolve();
 
     if (movimentos(pedido).indexOf(novo) < 0) {
       VK.toast("Transição não permitida para o seu perfil: " + pedido.status + " → " + novo + ".", "warn");
-      return;
+      return Promise.resolve();
     }
 
     var antes = Object.assign({}, pedido);
@@ -613,18 +623,22 @@
     if (novo === "Pendente") pedido.qtd_quebra = 0;
     pedido.pronto_parcial_em = "";
     pedido.pronto_parcial_por = "";
-    render();
+    if (!silencioso) render();
 
-    VK.call("atualizarstatus", { chave: chave, status: novo })
+    return VK.call("atualizarstatus", { chave: chave, status: novo })
       .then(function () {
+        if (silencioso) return pedido;
         VK.toast("Pedido #" + (pedido.pedido || "") + " → " + novo + ".", "ok", 2400);
         VK.atualizarBadges();
         return carregar(false, true);
       })
       .catch(function (e) {
         Object.assign(pedido, antes);
-        render();
-        VK.toast(e.message, "error");
+        if (!silencioso) {
+          render();
+          VK.toast(e.message, "error");
+        }
+        throw e;
       });
   }
 
