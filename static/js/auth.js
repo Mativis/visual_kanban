@@ -55,6 +55,11 @@
 
     VK.call("login", { user: user, senha: senha }, { timeout: 25000 })
       .then(function (r) {
+        if (!r || !r.token) {
+          throw new VK.ApiError(
+            "O login não retornou token. Confirme que o arquivo KanbanUnificado.gs está no mesmo " +
+            "projeto do Cloud e que vk_setup() foi executado.", "SEM_TOKEN");
+        }
         var u = r.usuario || {};
         VK.setSession({
           token: r.token,

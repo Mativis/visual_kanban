@@ -623,7 +623,15 @@
 
     var inicial = (location.hash || "").replace("#", "") || "kanban";
     VK.nav(inicial);
-    VK.atualizarSessao();
+    VK.atualizarSessao().catch(function (erro) {
+      var box = VK.$("#aviso-conexao");
+      if (box) {
+        box.innerHTML = "<span><strong>Sessão não validada:</strong> " +
+          VK.esc(erro && erro.message ? erro.message : erro) +
+          ". Confira a URL única e o KanbanUnificado.gs.</span>";
+        box.classList.remove("hide");
+      }
+    });
     VK.atualizarBadges();
     verificarServidor();
 
