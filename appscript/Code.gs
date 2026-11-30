@@ -33,32 +33,38 @@
 
 var VERSAO = "1.4.0";
 
+/*
+ * BANCO UNIFICADO: este script aponta para a MESMA planilha do Visualfil Cloud.
+ * Configure VK_SPREADSHEET_ID (ou VF_SPREADSHEET_ID) com o mesmo ID usado no
+ * projeto do Cloud. As abas abaixo são prefixadas com VK_ porque nomes de abas
+ * no Google Sheets são case-insensitive: "Usuarios" colidiria com "USUARIOS".
+ */
 var ABAS = {
-  PEDIDOS: "Pedidos",
-  USUARIOS: "Usuarios",
-  SESSOES: "Sessoes",
-  CONFECCOES: "Confeccoes",
-  CHAT: "Chat",
-  LOG: "Log",
-  CONFIG: "Config"
+  PEDIDOS: "VK_Pedidos",
+  USUARIOS: "VK_Usuarios",
+  SESSOES: "VK_Sessoes",
+  CONFECCOES: "VK_Confeccoes",
+  CHAT: "VK_Chat",
+  LOG: "VK_Log",
+  CONFIG: "VK_Config"
 };
 
 var ESQUEMA = {
-  Pedidos: [
+  VK_Pedidos: [
     "chave", "pedido", "cod_confec", "produto", "qtd", "saldo", "dt_entrega",
     "confeccao", "codigo_confeccao", "marca", "prioridade", "qe",
     "status", "status_em", "status_por", "enviado_em", "dados_json",
     "qtd_pronta", "pronto_parcial_em", "pronto_parcial_por", "qtd_quebra"
   ],
-  Usuarios: [
+  VK_Usuarios: [
     "user", "nome", "senha_hash", "salt", "perfil", "codigo_confeccao",
     "ativo", "criado_em", "ultimo_login"
   ],
-  Sessoes: ["token", "user", "perfil", "codigo_confeccao", "criado_em", "expira_em"],
-  Confeccoes: ["codigo", "nome", "aliases", "ativo", "criado_em"],
-  Chat: ["id", "codigo_confeccao", "de", "para", "autor_perfil", "mensagem", "data", "lido"],
-  Log: ["data", "user", "perfil", "acao", "detalhe"],
-  Config: ["chave", "valor"]
+  VK_Sessoes: ["token", "user", "perfil", "codigo_confeccao", "criado_em", "expira_em"],
+  VK_Confeccoes: ["codigo", "nome", "aliases", "ativo", "criado_em"],
+  VK_Chat: ["id", "codigo_confeccao", "de", "para", "autor_perfil", "mensagem", "data", "lido"],
+  VK_Log: ["data", "user", "perfil", "acao", "detalhe"],
+  VK_Config: ["chave", "valor"]
 };
 
 var STATUS = ["Pendente", "Em andamento", "Pronto", "Entregue"];
@@ -157,6 +163,18 @@ function _comLock(fn) {
 }
 
 /* ==========================================================================
+ *  PLANILHA COMPARTILHADA (banco único)
+ * ========================================================================== */
+
+/** Abre a mesma planilha do Visualfil Cloud. Se não houver ID configurado,
+ *  mantém o comportamento legado de projeto vinculado. */
+function vkPlanilha() {
+  var props = PropertiesService.getScriptProperties();
+  var id = String(props.getProperty("VK_SPREADSHEET_ID") || props.getProperty("VF_SPREADSHEET_ID") || "").trim();
+  return id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
+}
+
+/* ==========================================================================
  *  SETUP
  * ========================================================================== */
 
@@ -165,10 +183,25 @@ function _comLock(fn) {
  * Execute uma única vez no editor do Apps Script.
  */
 function setup() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = vkPlanilha();
   Object.keys(ESQUEMA).forEach(function (nome) {
     var sh = ss.getSheetByName(nome) || ss.insertSheet(nome);
     _garantirCabecalho(sh, ESQUEMA[nome]);
+  });
+
+  // Migração segura de uma instalação antiga do Kanban para as abas VK_.
+  // "Usuarios" é ignorado porque na planilha unificada ele colide (case-insensitive)
+  // com a aba USUARIOS do Visualfil Cloud — não copiar dados do Cloud para cá.
+  [
+    ["Pedidos", "VK_Pedidos"], ["Sessoes", "VK_Sessoes"],
+    ["Confeccoes", "VK_Confeccoes"], ["Chat", "VK_Chat"],
+    ["Log", "VK_Log"], ["Config", "VK_Config"]
+  ].forEach(function (par) {
+    var antiga = ss.getSheetByName(par[0]);
+    var nova = ss.getSheetByName(par[1]);
+    if (!antiga || !nova || nova.getLastRow() > 1 || antiga.getLastRow() < 2) return;
+    var vals = antiga.getRange(2, 1, antiga.getLastRow() - 1, Math.max(1, antiga.getLastColumn())).getValues();
+    nova.getRange(2, 1, vals.length, vals[0].length).setValues(vals);
   });
 
   // Remove a aba padrão "Página1"/"Sheet1", se estiver vazia
@@ -1607,7 +1640,7 @@ function _pedidosVisiveis(s) {
  * ========================================================================== */
 
 function _aba(nome) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = vkPlanilha();
   var sh = ss.getSheetByName(nome);
   if (!sh) {
     sh = ss.insertSheet(nome);
@@ -1812,7 +1845,7 @@ function _agora() {
 }
 
 function _tz() {
-  try { return SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone(); }
+  try { return vkPlanilha().getSpreadsheetTimeZone(); }
   catch (e) { return Session.getScriptTimeZone(); }
 }
 

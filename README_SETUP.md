@@ -4,6 +4,12 @@ Reconstrução do princípio de `visualkanban.streamlit.app` dentro do repositó
 (`Mativis/visual_kanban`). O legado (`static/` + `android/` + `appscript/Code.gs`) foi
 preservado; o novo app Streamlit é a interface amarrada ao ecossistema.
 
+**Banco de dados único:** o `Code.gs` aponta para a **mesma planilha** do Visualfil Cloud.
+Defina `VK_SPREADSHEET_ID` (ou `VF_SPREADSHEET_ID`) nas propriedades do script do Kanban
+com o mesmo ID usado no Cloud e rode `setup()`. As abas do Kanban são prefixadas com `VK_`
+para não colidir com `USUARIOS`, `DEMANDAS`, etc. Continuam sendo dois projetos Apps Script
+(duas URLs de Web App), mas um só Google Sheets.
+
 ## O que mudou
 
 - `kanban_app.py` — quadro por prioridade/status com filtros, KPIs, produção parcial,

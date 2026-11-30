@@ -7,14 +7,16 @@ Guia completo, do zero, para colocar o Kanban no ar. Leva ~20 minutos.
 
 ---
 
-## 1. Criar a planilha
+## 1. Usar a MESMA planilha do Visualfil Cloud (banco único)
 
-1. Acesse <https://sheets.new> e crie uma planilha em branco.
-2. Dê um nome, por exemplo **Visual Kanban — Produção**.
-3. Não precisa criar abas: o `setup()` faz tudo.
+1. Abra a planilha já usada pelo **Visualfil Cloud** (a do `VF_SPREADSHEET_ID`).
+2. Copie o ID dela da barra de endereço: `https://docs.google.com/spreadsheets/d/`**`ID_AQUI`**`/edit`.
+3. Não crie uma planilha nova: o banco é único. O `setup()` deste projeto acrescenta as abas
+   prefixadas `VK_` nessa mesma planilha.
 
-> A planilha é o banco de dados. Mantenha-a privada — só a conta que publica o Apps Script precisa
-> de acesso.
+> As abas são prefixadas porque nomes no Google Sheets são case-insensitive: `Usuarios` do
+> Kanban colidiria com `USUARIOS` do Cloud. Mantenha a planilha privada — só a conta que publica
+> os Apps Script precisa de acesso.
 
 ---
 
@@ -26,7 +28,10 @@ Guia completo, do zero, para colocar o Kanban no ar. Leva ~20 minutos.
    `appsscript.json`”*.
 4. Abra `appsscript.json` e substitua pelo conteúdo de [`appscript/appsscript.json`](appsscript/appsscript.json)
    (fuso `America/Sao_Paulo`, execução como você, acesso público).
-5. Salve (Ctrl+S).
+5. Em **Configurações do projeto → Propriedades do script**, adicione
+   `VK_SPREADSHEET_ID` = o mesmo ID da planilha do Cloud (ou `VF_SPREADSHEET_ID`, se já
+   estiver definido neste projeto).
+6. Salve (Ctrl+S).
 
 ---
 
@@ -34,7 +39,8 @@ Guia completo, do zero, para colocar o Kanban no ar. Leva ~20 minutos.
 
 O `Code.gs` tem uma função **`setup()`** que:
 
-* cria todas as abas com os cabeçalhos corretos (`Pedidos`, `Usuarios`, `Sessoes`, `Confeccoes`, `Chat`, `Log`, `Config`);
+* cria, na planilha do Cloud, as abas com os cabeçalhos corretos (`VK_Pedidos`, `VK_Usuarios`,
+  `VK_Sessoes`, `VK_Confeccoes`, `VK_Chat`, `VK_Log`, `VK_Config`);
 * remove a aba vazia padrão (`Página1`/`Sheet1`);
 * grava o usuário inicial **`admin` / `admin123`**;
 * registra a versão no `Config`.
@@ -46,8 +52,8 @@ Como executar:
 3. Autorize o script na primeira vez
    (*“Revisar permissões” → escolha sua conta → “Avançado” → “Acessar … (não seguro)” → “Permitir”*).
    É seguro: o aviso aparece porque o script é seu, não publicado na loja.
-4. Volte à planilha: as 7 abas devem existir.
-5. Confira a aba `Usuarios`: deve ter a linha `admin`.
+4. Volte à planilha do Cloud: as 7 abas `VK_*` devem existir ao lado das abas do Visualfil.
+5. Confira a aba `VK_Usuarios`: deve ter a linha `admin`.
 
 > **Só rode uma vez.** Rodar de novo não apaga dados (o `setup()` só recria o admin se não houver
 > nenhum usuário), mas não é necessário.
@@ -281,7 +287,7 @@ O status de cada pedido, porém, é preservado — inclusive se a **data de entr
 |---|---|
 | Nome da confecção mudou na origem | **Administração → Confecções → Editar** e coloque o nome antigo em **Aliases**, separado por `|`. O código e o histórico continuam. |
 | Confecção trocou de responsável | crie um usuário novo (ou redefina a senha em **Editar**). A senha antiga deixa de funcionar na hora. |
-| Esqueci a senha do admin | Abra a aba `Usuarios`, apague a linha do `admin` e rode `setup()` de novo (volta `admin`/`admin123`). |
+| Esqueci a senha do admin | Abra a aba `VK_Usuarios`, apague a linha do `admin` e rode `setup()` de novo (volta `admin`/`admin123`). |
 | Quero limpar o quadro | envie **Todo o quadro** com **Reiniciar status** marcado. |
 | Preciso ver o que foi feito | aba `Log` (logins, envios, mudanças de status, administração). |
 | Atualizei o `Code.gs` | publique uma **nova versão** da implantação. |
