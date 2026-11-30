@@ -171,7 +171,15 @@ function _comLock(fn) {
 function vkPlanilha() {
   var props = PropertiesService.getScriptProperties();
   var id = String(props.getProperty("VK_SPREADSHEET_ID") || props.getProperty("VF_SPREADSHEET_ID") || "").trim();
-  return id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
+  var ss = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss || typeof ss.getSheetByName !== "function") {
+    throw new Error(
+      "Planilha do Kanban não encontrada. Crie um projeto Apps Script SEPARADO para o " +
+      "Code.gs, vincule-o à planilha do Cloud e defina VK_SPREADSHEET_ID com o mesmo ID " +
+      "usado no Visualfil Cloud."
+    );
+  }
+  return ss;
 }
 
 /* ==========================================================================
@@ -1656,6 +1664,13 @@ function _aba(nome) {
 
 function _lerObjetos(nome) {
   var sh = _aba(nome);
+  if (!sh || typeof sh.getLastRow !== "function") {
+    throw new Error(
+      "Conflito de funções: o Code.gs está no MESMO projeto Apps Script do VisualfilCloud.gs " +
+      "(ambos definem _aba). Use projetos separados — um para o Cloud, outro para o Kanban — " +
+      "apontando ambos para a mesma planilha via VK_SPREADSHEET_ID."
+    );
+  }
   var ultima = sh.getLastRow();
   if (ultima < 2) return [];
   var cab = ESQUEMA[nome] || sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
