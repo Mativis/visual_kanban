@@ -178,7 +178,10 @@
         "Conexão não configurada. Informe a URL do AppScript na engrenagem.", "SEM_URL"));
     }
 
-    var corpo = Object.assign({ action: action }, payload);
+    // Uma única Web App: todas as ações do Kanban são prefixadas com vk_ e
+    // roteadas pelo backend do Visualfil Cloud.
+    var acaoApi = "vk_" + String(action).replace(/^vk_/, "");
+    var corpo = Object.assign({ action: acaoApi }, payload);
     if (!corpo.token) {
       var t = VK.token();
       if (t) corpo.token = t;

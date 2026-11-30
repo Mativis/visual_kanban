@@ -1,13 +1,13 @@
 /* ==========================================================================
    Visual Kanban · configuração
    --------------------------------------------------------------------------
-   Cole abaixo a URL do Web App do Google Apps Script (termina em /exec).
-   Também é possível configurar pela engrenagem na tela de login — nesse caso
-   a URL fica salva no navegador (localStorage) e tem prioridade sobre esta.
+   BANCO ÚNICO / URL ÚNICA: cole a URL do Web App do Visualfil Cloud (a mesma
+   de vfcloud_url, termina em /exec). Se já houver URL salva pela engrenagem,
+   limpe vk_api_url no localStorage para usar esta.
    ========================================================================== */
 
 window.VK_CONFIG = {
-  apiUrl: "https://script.google.com/macros/s/AKfycbzM33HyWx_Kqi-y8tA7voUjZL1wz2vxJHhKXfBVVrsfl1cRwrcofuCjTWAM3pDBSmQ/exec",
+  apiUrl: "COLOQUE_A_URL_UNICA_DO_CLOUD_AQUI",
 
   // Intervalos de atualização automática (ms)
   pollMs: 20000,

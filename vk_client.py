@@ -30,7 +30,8 @@ def call(action: str, token: str = "", timeout: int = 90, **dados) -> dict:
     endpoint = url().strip().lstrip("=").strip()
     if not endpoint:
         raise RuntimeError("Configure `kanban_visual_url` nos secrets do Visual Kanban.")
-    payload = {"action": action, **dados}
+    acao = str(action) if str(action).startswith("vk_") else f"vk_{action}"
+    payload = {"action": acao, **dados}
     if token:
         payload["token"] = token
     resposta = requests.post(endpoint, json=payload, timeout=timeout)
